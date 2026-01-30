@@ -6,10 +6,10 @@ import set from "lodash/set";
 import size from "lodash/size";
 
 import * as Melee from "../melee";
-import type { FrameEntryType, GameStartType } from "../types";
+import { type FrameEntryType, type GameStartType, type PostFrameUpdateType, LCancelResultType } from "../types";
 import { exists } from "../utils/exists";
 import type { ActionCountsType, PlayerIndexedType } from "./common";
-import { getSinglesPlayerPermutationsFromSettings, State } from "./common";
+import { getSinglesPlayerPermutationsFromSettings, LCancelTargetType, State } from "./common";
 import type { StatComputer } from "./stats";
 
 // Frame pattern that indicates a dash dance turn was executed
@@ -20,7 +20,10 @@ type PlayerActionState = {
   animations: number[];
   actionFrameCounters: number[];
   positionsY: number[];
-  lastLCancelStatus: number;
+  opponentAnimations: number[];
+  lastLCancelStatus: LCancelResultType;
+  lastLCancelTargetType: LCancelTargetType | undefined;
+  lastLCancelAerial: Melee.framedata.AerialName | undefined;
 };
 
 export class ActionsComputer implements StatComputer<ActionCountsType[]> {
@@ -45,8 +48,52 @@ export class ActionsComputer implements StatComputer<ActionCountsType[]> {
           slow: 0,
         },
         lCancelCount: {
-          success: 0,
-          fail: 0,
+          success: {
+            shield: {
+              bair: 0,
+              nair: 0,
+              fair: 0,
+              upair: 0,
+              dair: 0,
+            },
+            whiff: {
+              bair: 0,
+              nair: 0,
+              fair: 0,
+              upair: 0,
+              dair: 0,
+            },
+            hit: {
+              bair: 0,
+              nair: 0,
+              fair: 0,
+              upair: 0,
+              dair: 0,
+            },
+          },
+          fail: {
+            shield: {
+              bair: 0,
+              nair: 0,
+              fair: 0,
+              upair: 0,
+              dair: 0,
+            },
+            whiff: {
+              bair: 0,
+              nair: 0,
+              fair: 0,
+              upair: 0,
+              dair: 0,
+            },
+            hit: {
+              bair: 0,
+              nair: 0,
+              fair: 0,
+              upair: 0,
+              dair: 0,
+            },
+          },
         },
         attackCount: {
           jab1: 0,
@@ -69,6 +116,7 @@ export class ActionsComputer implements StatComputer<ActionCountsType[]> {
         grabCount: {
           success: 0,
           fail: 0,
+          shieldGrab: 0,
         },
         throwCount: {
           up: 0,
@@ -93,7 +141,10 @@ export class ActionsComputer implements StatComputer<ActionCountsType[]> {
         animations: [],
         actionFrameCounters: [],
         positionsY: [],
-        lastLCancelStatus: 0,
+        opponentAnimations: [],
+        lastLCancelStatus: LCancelResultType.NONE,
+        lastLCancelTargetType: undefined,
+        lastLCancelAerial: undefined,
       };
       this.state.set(indices, playerState);
     });
@@ -119,6 +170,10 @@ function isMissGroundTech(animation: State): boolean {
 
 function isRolling(animation: State): boolean {
   return animation === State.ROLL_BACKWARD || animation === State.ROLL_FORWARD;
+}
+
+function isShielding(animation: State): boolean {
+  return animation > State.GUARD_START && animation < State.GUARD_END;
 }
 
 function isGrabAction(animation: State): boolean {
@@ -164,7 +219,52 @@ function getLandLagFromLandAnimation(animation: State, internalCharacterId: numb
   return undefined;
 }
 
-//count the number of frames the previous animation took
+// Determine the target type of an L-cancel (shield, whiff, or hit)
+function getLCancelTargetType(
+  playerFrame: PostFrameUpdateType,
+  opponentFrame: PostFrameUpdateType,
+): LCancelTargetType | undefined {
+  if (!exists(opponentFrame.actionStateId) || !exists(playerFrame.actionStateId)) {
+    return;
+  }
+
+  const isOpponentShielding = isShielding(opponentFrame.actionStateId as State);
+
+  // Check if attack hit opponent (either opponent was hit or attack landed)
+  const attackHit = exists(opponentFrame.lastHitBy) && opponentFrame.lastHitBy === playerFrame.instanceId;
+  const attackLanded = exists(playerFrame.lastAttackLanded) && playerFrame.lastAttackLanded > 0;
+
+  // If opponent is shielding, it's a shield hit
+  if (isOpponentShielding) {
+    return LCancelTargetType.SHIELD;
+  }
+
+  // If attack hit opponent, it's a hit
+  if (attackHit || attackLanded) {
+    return LCancelTargetType.HIT;
+  }
+
+  // Otherwise it's a whiff
+  return LCancelTargetType.WHIFF;
+}
+
+// Get the aerial name from a landing animation
+function getAerialNameFromLanding(landingAnimation: State): Melee.framedata.AerialName | undefined {
+  if (landingAnimation === State.AERIAL_BAIR_LANDING) {
+    return "bair";
+  } else if (landingAnimation === State.AERIAL_FAIR_LANDING) {
+    return "fair";
+  } else if (landingAnimation === State.AERIAL_DAIR_LANDING) {
+    return "dair";
+  } else if (landingAnimation === State.AERIAL_NAIR_LANDING) {
+    return "nair";
+  } else if (landingAnimation === State.AERIAL_UAIR_LANDING) {
+    return "upair";
+  }
+  return undefined;
+}
+
+// count the number of frames the previous animation took
 function getPrevAnimationLength(state: PlayerActionState): number {
   // last element of animations is the first frame of the current action, so
   // start with the element before that
@@ -194,6 +294,7 @@ function handleActionCompute(state: PlayerActionState, indices: PlayerIndexedTyp
   // Manage animation state
   const currentAnimation = playerFrame.actionStateId!;
   state.animations.push(currentAnimation);
+  state.opponentAnimations.push(opponentFrame.actionStateId ?? 0);
   const currentFrameCounter = playerFrame.actionStateCounter!;
   state.actionFrameCounters.push(currentFrameCounter);
   state.positionsY.push(playerFrame.positionY ?? 0);
@@ -219,8 +320,15 @@ function handleActionCompute(state: PlayerActionState, indices: PlayerIndexedTyp
   incrementCount("ledgegrabCount", currentAnimation === State.CLIFF_CATCH);
 
   // Grabs
-  incrementCount("grabCount.success", isGrabbing(prevAnimation) && isGrabAction(currentAnimation));
+  const grabSuccess = isGrabbing(prevAnimation) && isGrabAction(currentAnimation);
+  incrementCount("grabCount.success", grabSuccess);
   incrementCount("grabCount.fail", isGrabbing(prevAnimation) && !isGrabAction(currentAnimation));
+  const prevOpponentAnimation = state.opponentAnimations[state.opponentAnimations.length - 2];
+  incrementCount(
+    "grabCount.shieldGrab",
+    grabSuccess && state.opponentAnimations.length >= 2 && isShielding(prevOpponentAnimation as State),
+  );
+
   if (currentAnimation === State.DASH_GRAB && prevAnimation === State.ATTACK_DASH) {
     state.playerCounts.attackCount.dash -= 1; // subtract from dash attack if boost grab
   }
@@ -282,8 +390,22 @@ function handleActionCompute(state: PlayerActionState, indices: PlayerIndexedTyp
   incrementCount("wallTechCount.fail", currentAnimation === State.MISSED_WALL_TECH);
 
   if (isAerialLanding(currentAnimation)) {
-    incrementCount("lCancelCount.success", playerFrame.lCancelStatus === 1);
-    incrementCount("lCancelCount.fail", playerFrame.lCancelStatus === 2);
+    const targetType = getLCancelTargetType(playerFrame, opponentFrame);
+    const aerialName = getAerialNameFromLanding(currentAnimation);
+
+    // Only track if we can identify the aerial and the targetType
+    if (aerialName && targetType) {
+      if (playerFrame.lCancelStatus === LCancelResultType.SUCCESS) {
+        state.playerCounts.lCancelCount.success[targetType][aerialName]++;
+      } else if (playerFrame.lCancelStatus === LCancelResultType.FAIL) {
+        state.playerCounts.lCancelCount.fail[targetType][aerialName]++;
+      }
+
+      // Track for edge cancel logic
+      state.lastLCancelStatus = playerFrame.lCancelStatus ?? LCancelResultType.NONE;
+      state.lastLCancelTargetType = targetType;
+      state.lastLCancelAerial = aerialName;
+    }
   }
 
   // check for edge canceled aerial
@@ -300,8 +422,13 @@ function handleActionCompute(state: PlayerActionState, indices: PlayerIndexedTyp
     incrementCount("edgeCancelCount.slow", landingFrames >= lCanceledLag && landingFrames < landingLag);
 
     // make edge cancels not count as failed L cancels
-    if (landingFrames <= lCanceledLag && state.lastLCancelStatus === 2) {
-      state.playerCounts.lCancelCount.fail -= 1;
+    if (
+      landingFrames <= lCanceledLag &&
+      state.lastLCancelStatus === LCancelResultType.FAIL &&
+      state.lastLCancelTargetType !== undefined &&
+      state.lastLCancelAerial !== undefined
+    ) {
+      state.playerCounts.lCancelCount.fail[state.lastLCancelTargetType][state.lastLCancelAerial] -= 1;
     }
   }
 
