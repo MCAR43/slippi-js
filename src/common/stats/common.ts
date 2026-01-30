@@ -1,4 +1,4 @@
-import type { GameStartType, PostFrameUpdateType } from "../types";
+import type { GameStartType, LCancelResultType, PostFrameUpdateType } from "../types";
 
 export type StatsType = {
   gameComplete: boolean;
@@ -80,6 +80,20 @@ export type ConversionType = ComboType & {
   openingType: string;
 };
 
+// The 'Target' of the l cancel, opponent no shield, shield and completely whiff.
+export const LCancelTargetType = {
+  SHIELD: "shield",
+  WHIFF: "whiff",
+  HIT: "hit",
+} as const;
+
+export type LCancelTargetType = (typeof LCancelTargetType)[keyof typeof LCancelTargetType];
+
+export type LCancelType = {
+  result: LCancelResultType;
+  target: LCancelTargetType;
+};
+
 export type ActionCountsType = {
   playerIndex: number;
   wavedashCount: number;
@@ -94,8 +108,52 @@ export type ActionCountsType = {
     slow: number;
   };
   lCancelCount: {
-    success: number;
-    fail: number;
+    success: {
+      shield: {
+        bair: number;
+        nair: number;
+        fair: number;
+        upair: number;
+        dair: number;
+      };
+      whiff: {
+        bair: number;
+        nair: number;
+        fair: number;
+        upair: number;
+        dair: number;
+      };
+      hit: {
+        bair: number;
+        nair: number;
+        fair: number;
+        upair: number;
+        dair: number;
+      };
+    };
+    fail: {
+      shield: {
+        bair: number;
+        nair: number;
+        fair: number;
+        upair: number;
+        dair: number;
+      };
+      whiff: {
+        bair: number;
+        nair: number;
+        fair: number;
+        upair: number;
+        dair: number;
+      };
+      hit: {
+        bair: number;
+        nair: number;
+        fair: number;
+        upair: number;
+        dair: number;
+      };
+    };
   };
   attackCount: {
     jab1: number;
@@ -118,6 +176,7 @@ export type ActionCountsType = {
   grabCount: {
     success: number;
     fail: number;
+    shieldGrab: number;
   };
   throwCount: {
     up: number;

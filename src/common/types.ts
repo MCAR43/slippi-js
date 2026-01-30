@@ -167,6 +167,12 @@ export enum EnabledItemType {
   MR_SATURN = 2 ** 39,
 }
 
+export enum LCancelResultType {
+  NONE = 0,
+  SUCCESS = 1,
+  FAIL = 2,
+}
+
 export type PreFrameUpdateType = {
   frame: number | undefined;
   playerIndex: number | undefined;
@@ -209,7 +215,7 @@ export type PostFrameUpdateType = {
   isAirborne: boolean | undefined;
   lastGroundId: number | undefined;
   jumpsRemaining: number | undefined;
-  lCancelStatus: number | undefined;
+  lCancelStatus: LCancelResultType | undefined;
   hurtboxCollisionState: number | undefined;
   selfInducedSpeeds: SelfInducedSpeedsType | undefined;
   hitlagRemaining: number | undefined;

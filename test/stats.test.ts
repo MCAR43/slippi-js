@@ -12,14 +12,45 @@ const expectedThrow = {
 const expectedGrab = {
   success: 7,
   fail: 3,
+  shieldGrab: 0,
 };
 
 describe("when calculating stats", () => {
   it("should distinguish between edge cancels and other interrupted aerials", () => {
     const game = new SlippiGame("slp/edge-cancel-2.slp");
     const stats = game.getStats()!;
-    const lCancel = stats.actionCounts[0]!.lCancelCount.success;
-    const lCancelfail = stats.actionCounts[0]!.lCancelCount.fail;
+    const lCancel =
+      stats.actionCounts[0]!.lCancelCount.success.shield.bair +
+      stats.actionCounts[0]!.lCancelCount.success.shield.nair +
+      stats.actionCounts[0]!.lCancelCount.success.shield.fair +
+      stats.actionCounts[0]!.lCancelCount.success.shield.upair +
+      stats.actionCounts[0]!.lCancelCount.success.shield.dair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.bair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.nair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.fair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.upair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.dair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.bair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.nair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.fair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.upair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.dair;
+    const lCancelfail =
+      stats.actionCounts[0]!.lCancelCount.fail.shield.bair +
+      stats.actionCounts[0]!.lCancelCount.fail.shield.nair +
+      stats.actionCounts[0]!.lCancelCount.fail.shield.fair +
+      stats.actionCounts[0]!.lCancelCount.fail.shield.upair +
+      stats.actionCounts[0]!.lCancelCount.fail.shield.dair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.bair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.nair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.fair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.upair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.dair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.bair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.nair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.fair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.upair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.dair;
     const edgeCancel = stats.actionCounts[0]!.edgeCancelCount.success;
     const slowEdgeCancel = stats.actionCounts[0]!.edgeCancelCount.slow;
     expect(lCancel).toBe(5);
@@ -28,11 +59,91 @@ describe("when calculating stats", () => {
     expect(slowEdgeCancel).toBe(0);
   });
 
+  it("should distinguish between l cancel success per aerial and per target type", () => {
+    const game = new SlippiGame("slp/lCancelDetailedStates.slp");
+    const stats = game.getStats()!;
+    const lCancel =
+      stats.actionCounts[1]!.lCancelCount.success.shield.bair +
+      stats.actionCounts[1]!.lCancelCount.success.shield.nair +
+      stats.actionCounts[1]!.lCancelCount.success.shield.fair +
+      stats.actionCounts[1]!.lCancelCount.success.shield.upair +
+      stats.actionCounts[1]!.lCancelCount.success.shield.dair +
+      stats.actionCounts[1]!.lCancelCount.success.whiff.bair +
+      stats.actionCounts[1]!.lCancelCount.success.whiff.nair +
+      stats.actionCounts[1]!.lCancelCount.success.whiff.fair +
+      stats.actionCounts[1]!.lCancelCount.success.whiff.upair +
+      stats.actionCounts[1]!.lCancelCount.success.whiff.dair +
+      stats.actionCounts[1]!.lCancelCount.success.hit.bair +
+      stats.actionCounts[1]!.lCancelCount.success.hit.nair +
+      stats.actionCounts[1]!.lCancelCount.success.hit.fair +
+      stats.actionCounts[1]!.lCancelCount.success.hit.upair +
+      stats.actionCounts[1]!.lCancelCount.success.hit.dair;
+    const lCancelfail =
+      stats.actionCounts[1]!.lCancelCount.fail.shield.bair +
+      stats.actionCounts[1]!.lCancelCount.fail.shield.nair +
+      stats.actionCounts[1]!.lCancelCount.fail.shield.fair +
+      stats.actionCounts[1]!.lCancelCount.fail.shield.upair +
+      stats.actionCounts[1]!.lCancelCount.fail.shield.dair +
+      stats.actionCounts[1]!.lCancelCount.fail.whiff.bair +
+      stats.actionCounts[1]!.lCancelCount.fail.whiff.nair +
+      stats.actionCounts[1]!.lCancelCount.fail.whiff.fair +
+      stats.actionCounts[1]!.lCancelCount.fail.whiff.upair +
+      stats.actionCounts[1]!.lCancelCount.fail.whiff.dair +
+      stats.actionCounts[1]!.lCancelCount.fail.hit.bair +
+      stats.actionCounts[1]!.lCancelCount.fail.hit.nair +
+      stats.actionCounts[1]!.lCancelCount.fail.hit.fair +
+      stats.actionCounts[1]!.lCancelCount.fail.hit.upair +
+      stats.actionCounts[1]!.lCancelCount.fail.hit.dair;
+
+    expect(lCancel).toBe(3);
+    expect(lCancelfail).toBe(3);
+
+    // Failure aerials
+    expect(stats.actionCounts[1]!.lCancelCount.fail.hit.bair).toBe(1)
+    expect(stats.actionCounts[1]!.lCancelCount.fail.hit.nair).toBe(1)
+    expect(stats.actionCounts[1]!.lCancelCount.fail.shield.nair).toBe(1)
+
+    // Failure aerials
+    expect(stats.actionCounts[1]!.lCancelCount.success.hit.bair).toBe(1)
+    expect(stats.actionCounts[1]!.lCancelCount.success.hit.nair).toBe(1)
+    expect(stats.actionCounts[1]!.lCancelCount.success.shield.dair).toBe(1)
+  });
+
   it("should correctly count edge cancels and not count edge cancels as failed L cancels", () => {
     const game = new SlippiGame("slp/edge-cancel-1.slp");
     const stats = game.getStats()!;
-    const lCancel = stats.actionCounts[0]!.lCancelCount.success;
-    const lCancelfail = stats.actionCounts[0]!.lCancelCount.fail;
+    const lCancel =
+      stats.actionCounts[0]!.lCancelCount.success.shield.bair +
+      stats.actionCounts[0]!.lCancelCount.success.shield.nair +
+      stats.actionCounts[0]!.lCancelCount.success.shield.fair +
+      stats.actionCounts[0]!.lCancelCount.success.shield.upair +
+      stats.actionCounts[0]!.lCancelCount.success.shield.dair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.bair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.nair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.fair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.upair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.dair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.bair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.nair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.fair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.upair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.dair;
+    const lCancelfail =
+      stats.actionCounts[0]!.lCancelCount.fail.shield.bair +
+      stats.actionCounts[0]!.lCancelCount.fail.shield.nair +
+      stats.actionCounts[0]!.lCancelCount.fail.shield.fair +
+      stats.actionCounts[0]!.lCancelCount.fail.shield.upair +
+      stats.actionCounts[0]!.lCancelCount.fail.shield.dair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.bair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.nair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.fair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.upair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.dair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.bair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.nair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.fair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.upair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.dair;
     const edgeCancel = stats.actionCounts[0]!.edgeCancelCount.success;
     const slowEdgeCancel = stats.actionCounts[0]!.edgeCancelCount.slow;
     expect(lCancel).toBe(0);
@@ -44,12 +155,72 @@ describe("when calculating stats", () => {
   it("should correctly calculate L cancel counts", () => {
     const game = new SlippiGame("slp/lCancel.slp");
     const stats = game.getStats()!;
-    const p1Success = stats.actionCounts[0]!.lCancelCount.success;
-    const p1Fail = stats.actionCounts[0]!.lCancelCount.fail;
+    const p1Success =
+      stats.actionCounts[0]!.lCancelCount.success.shield.bair +
+      stats.actionCounts[0]!.lCancelCount.success.shield.nair +
+      stats.actionCounts[0]!.lCancelCount.success.shield.fair +
+      stats.actionCounts[0]!.lCancelCount.success.shield.upair +
+      stats.actionCounts[0]!.lCancelCount.success.shield.dair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.bair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.nair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.fair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.upair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.dair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.bair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.nair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.fair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.upair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.dair;
+    const p1Fail =
+      stats.actionCounts[0]!.lCancelCount.fail.shield.bair +
+      stats.actionCounts[0]!.lCancelCount.fail.shield.nair +
+      stats.actionCounts[0]!.lCancelCount.fail.shield.fair +
+      stats.actionCounts[0]!.lCancelCount.fail.shield.upair +
+      stats.actionCounts[0]!.lCancelCount.fail.shield.dair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.bair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.nair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.fair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.upair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.dair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.bair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.nair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.fair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.upair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.dair;
     expect(p1Success).toBe(3);
     expect(p1Fail).toBe(4);
-    const p2Success = stats.actionCounts[1]!.lCancelCount.success;
-    const p2Fail = stats.actionCounts[1]!.lCancelCount.fail;
+    const p2Success =
+      stats.actionCounts[1]!.lCancelCount.success.shield.bair +
+      stats.actionCounts[1]!.lCancelCount.success.shield.nair +
+      stats.actionCounts[1]!.lCancelCount.success.shield.fair +
+      stats.actionCounts[1]!.lCancelCount.success.shield.upair +
+      stats.actionCounts[1]!.lCancelCount.success.shield.dair +
+      stats.actionCounts[1]!.lCancelCount.success.whiff.bair +
+      stats.actionCounts[1]!.lCancelCount.success.whiff.nair +
+      stats.actionCounts[1]!.lCancelCount.success.whiff.fair +
+      stats.actionCounts[1]!.lCancelCount.success.whiff.upair +
+      stats.actionCounts[1]!.lCancelCount.success.whiff.dair +
+      stats.actionCounts[1]!.lCancelCount.success.hit.bair +
+      stats.actionCounts[1]!.lCancelCount.success.hit.nair +
+      stats.actionCounts[1]!.lCancelCount.success.hit.fair +
+      stats.actionCounts[1]!.lCancelCount.success.hit.upair +
+      stats.actionCounts[1]!.lCancelCount.success.hit.dair;
+    const p2Fail =
+      stats.actionCounts[1]!.lCancelCount.fail.shield.bair +
+      stats.actionCounts[1]!.lCancelCount.fail.shield.nair +
+      stats.actionCounts[1]!.lCancelCount.fail.shield.fair +
+      stats.actionCounts[1]!.lCancelCount.fail.shield.upair +
+      stats.actionCounts[1]!.lCancelCount.fail.shield.dair +
+      stats.actionCounts[1]!.lCancelCount.fail.whiff.bair +
+      stats.actionCounts[1]!.lCancelCount.fail.whiff.nair +
+      stats.actionCounts[1]!.lCancelCount.fail.whiff.fair +
+      stats.actionCounts[1]!.lCancelCount.fail.whiff.upair +
+      stats.actionCounts[1]!.lCancelCount.fail.whiff.dair +
+      stats.actionCounts[1]!.lCancelCount.fail.hit.bair +
+      stats.actionCounts[1]!.lCancelCount.fail.hit.nair +
+      stats.actionCounts[1]!.lCancelCount.fail.hit.fair +
+      stats.actionCounts[1]!.lCancelCount.fail.hit.upair +
+      stats.actionCounts[1]!.lCancelCount.fail.hit.dair;
     expect(p2Success).toBe(5);
     expect(p2Fail).toBe(4);
   });
@@ -88,8 +259,38 @@ describe("when calculating stats", () => {
     const p1Bairs = stats.actionCounts[0]!.attackCount.bair;
     const p1Uairs = stats.actionCounts[0]!.attackCount.uair;
     const p1Dairs = stats.actionCounts[0]!.attackCount.dair;
-    const p1LCancelSuccess = stats.actionCounts[0]!.lCancelCount.success;
-    const p1LCancelFail = stats.actionCounts[0]!.lCancelCount.fail;
+    const p1LCancelSuccess =
+      stats.actionCounts[0]!.lCancelCount.success.shield.bair +
+      stats.actionCounts[0]!.lCancelCount.success.shield.nair +
+      stats.actionCounts[0]!.lCancelCount.success.shield.fair +
+      stats.actionCounts[0]!.lCancelCount.success.shield.upair +
+      stats.actionCounts[0]!.lCancelCount.success.shield.dair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.bair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.nair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.fair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.upair +
+      stats.actionCounts[0]!.lCancelCount.success.whiff.dair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.bair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.nair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.fair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.upair +
+      stats.actionCounts[0]!.lCancelCount.success.hit.dair;
+    const p1LCancelFail =
+      stats.actionCounts[0]!.lCancelCount.fail.shield.bair +
+      stats.actionCounts[0]!.lCancelCount.fail.shield.nair +
+      stats.actionCounts[0]!.lCancelCount.fail.shield.fair +
+      stats.actionCounts[0]!.lCancelCount.fail.shield.upair +
+      stats.actionCounts[0]!.lCancelCount.fail.shield.dair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.bair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.nair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.fair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.upair +
+      stats.actionCounts[0]!.lCancelCount.fail.whiff.dair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.bair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.nair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.fair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.upair +
+      stats.actionCounts[0]!.lCancelCount.fail.hit.dair;
     expect(p1Jab1s).toBe(2);
     expect(p1Jabms).toBe(1);
     expect(p1Ftilts).toBe(1);
